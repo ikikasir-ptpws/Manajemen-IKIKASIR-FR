@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
+  Flame,
   Grid,
   Headset,
   HelpCircle,
@@ -484,10 +485,10 @@ const openRegistrationModal = (pkgName?: string) => {
       <div class="hero-inner">
         <!-- Hero Right Column: Text & CTAs -->
         <div class="hero-text-col reveal-up">
-          <div class="hero-badge">
-            <span class="star-icon">✦</span>
+          <!-- <div class="hero-badge">
+            <span class="star-icon"></span>
             <span>Aplikasi Kasir Modern untuk Bisnis Anda</span>
-          </div>
+          </div> -->
 
           <h1 class="hero-title">
             Kelola Transaksi<br />
@@ -610,7 +611,7 @@ const openRegistrationModal = (pkgName?: string) => {
         <div class="about-values-wrapper">
           <div class="about-value-box reveal-left">
             <div class="value-badge">
-              <Sparkles class="icon-xs" /> Visi Kami
+              <Flame class="icon-xs" /> Visi Kami
             </div>
             <h3 class="value-title">Mendorong Digitalisasi UMKM Indonesia</h3>
             <p class="value-desc">
