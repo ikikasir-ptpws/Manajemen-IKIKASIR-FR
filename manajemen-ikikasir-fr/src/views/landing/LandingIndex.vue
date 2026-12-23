@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
+  Blocks,
   Flame,
   Grid,
   Headset,
@@ -763,7 +764,7 @@ const openRegistrationModal = (pkgName?: string) => {
               <!-- Top Context Banner -->
               <div class="features-deep-intro">
                 <div class="deep-intro-badge">
-                  <Sparkles class="icon-xs" /> Rincian Solusi Lengkap
+                  <blocks class="icon-xs" /> Rincian Solusi Lengkap
                 </div>
                 <p>
                   Dirancang dari kebutuhan operasional nyata UMKM: <strong>IKI KASIR</strong> menyatukan kemudahan transaksi kasir fisik dengan kekuatan cloud pintar untuk memangkas waktu kerja manual dan memaksimalkan laba bisnis Anda.
