@@ -80,6 +80,7 @@ const {
   completeTechnicianSetup,
   syncWithBackend,
   markInvoicePaid,
+  renewCustomerSubscription,
   isSyncing
 } = useAppData()
 
@@ -135,6 +136,8 @@ const filterTeknisiStatus = ref('Semua')
 const showDetailModal = ref(false)
 const showDeleteConfirm = ref(false)
 const showAddEditModal = ref(false)
+const showRenewalModal = ref(false)
+const selectedRenewalPackageId = ref('')
 const editMode = ref(false)
 const selectedCustomer = ref<any>(null)
 
@@ -160,6 +163,52 @@ const getCustomerPackagePrice = (customer: any) => {
 const selectedCustomerPackage = computed(() => getCustomerPackage(selectedCustomer.value))
 const selectedCustomerPackageName = computed(() => getCustomerPackageName(selectedCustomer.value))
 const selectedCustomerPackagePrice = computed(() => getCustomerPackagePrice(selectedCustomer.value))
+const selectedRenewalPackage = computed(() =>
+  availablePackages.value.find(pkg => pkg.id === selectedRenewalPackageId.value)
+)
+const renewalDurationMonths = computed(() => getPackageDurationMonths(selectedRenewalPackage.value))
+const formatRenewalPackagePrice = (pkg: { id: string; name: string; price?: number }) =>
+  Number(pkg.price || 0).toLocaleString('id-ID')
+
+const openRenewalModal = () => {
+  const currentPackage = getCustomerPackage(selectedCustomer.value)
+  selectedRenewalPackageId.value = currentPackage?.id || availablePackages.value[0]?.id || ''
+  showRenewalModal.value = true
+}
+
+const confirmSubscriptionRenewal = () => {
+  const customer = selectedCustomer.value
+  const pkg = selectedRenewalPackage.value
+  if (!customer || !pkg) return
+
+  const invoice = renewCustomerSubscription({
+    customerId: customer.id,
+    packageType: pkg.name,
+    packageId: pkg.id,
+    billingCycleMonths: renewalDurationMonths.value,
+    paymentMethod: customer.paymentMethod || 'QRIS',
+    markPaidImmediately: true
+  })
+
+  if (!invoice) {
+    showToast('Pelanggan tidak ditemukan. Muat ulang data lalu coba kembali.')
+    return
+  }
+
+  const updatedCustomer = customers.value.find(item => item.id === customer.id)
+  if (updatedCustomer) {
+    const statusInfo = getComputedCustomerStatus(updatedCustomer)
+    selectedCustomer.value = {
+      ...updatedCustomer,
+      computedStatus: statusInfo.computedStatus,
+      daysLeft: statusInfo.daysLeft,
+      daysExpired: statusInfo.daysExpired
+    }
+  }
+
+  showRenewalModal.value = false
+  showToast(`Masa aktif "${customer.name}" berhasil diperpanjang ${renewalDurationMonths.value} bulan. Invoice: ${invoice.id}`)
+}
 
 const getCustomerPaymentMethod = (customer: any) => {
   const method = typeof customer?.paymentMethod === 'string' ? customer.paymentMethod.trim() : ''
@@ -2061,6 +2110,14 @@ const openAgreementPreview = (user?: any) => {
                 <span>Invoice Tagihan</span>
               </button>
 
+              <button
+                @click="openRenewalModal"
+                class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+              >
+                <RefreshCw class="w-3.5 h-3.5" />
+                <span>Perpanjang Langganan</span>
+              </button>
+
               <!-- Edit Data Pelanggan -->
               <button 
                 @click="openEditFromDetail"
@@ -3125,6 +3182,71 @@ const openAgreementPreview = (user?: any) => {
         </div>
       </div>
     </Teleport>
+
+    <!-- MODAL PERPANJANG LANGGANAN -->
+    <div
+      v-if="showRenewalModal && selectedCustomer"
+      class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+      @click.self="showRenewalModal = false"
+    >
+      <div class="w-full max-w-md rounded-2xl border border-slate-100 bg-white p-6 shadow-2xl">
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h3 class="text-lg font-bold text-slate-800">Perpanjang Langganan</h3>
+            <p class="mt-1 text-xs text-slate-500">{{ selectedCustomer.name }}</p>
+          </div>
+          <button
+            type="button"
+            @click="showRenewalModal = false"
+            class="rounded-lg p-1.5 hover:bg-slate-100"
+            aria-label="Tutup dialog perpanjangan"
+          >
+            <X class="h-4 w-4 text-slate-400" />
+          </button>
+        </div>
+
+        <p class="mb-4 rounded-xl border border-indigo-100 bg-indigo-50 p-3 text-xs leading-relaxed text-indigo-800">
+          Pelanggan dapat memperpanjang kapan saja. Jika masa aktif masih berlaku, tambahan waktu akan dihitung dari tanggal berakhir saat ini.
+        </p>
+
+        <div class="mb-5 space-y-3 text-xs">
+          <div>
+            <label for="renewal-package" class="mb-1 block font-bold text-slate-700">Paket Langganan</label>
+            <select
+              id="renewal-package"
+              v-model="selectedRenewalPackageId"
+              class="w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
+            >
+              <option v-for="pkg in availablePackages" :key="pkg.id" :value="pkg.id">
+                {{ pkg.name }} (Rp {{ formatRenewalPackagePrice(pkg) }})
+              </option>
+            </select>
+          </div>
+          <div v-if="selectedRenewalPackage" class="flex items-center justify-between rounded-xl bg-slate-50 p-3">
+            <span class="text-slate-500">Durasi perpanjangan</span>
+            <span class="rounded-md bg-indigo-50 px-2 py-1 font-bold text-indigo-700">{{ renewalDurationMonths }} Bulan</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            @click="showRenewalModal = false"
+            class="flex-1 cursor-pointer rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            :disabled="!selectedRenewalPackage"
+            @click="confirmSubscriptionRenewal"
+            class="flex-1 cursor-pointer rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-violet-200 hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Konfirmasi Perpanjangan
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- CUSTOMER FORM MODAL (TAMBAH & EDIT DENGAN PEMILIHAN PEMBAYARAN & BUKTI TRANSFER) -->
     <CustomerFormModal 
